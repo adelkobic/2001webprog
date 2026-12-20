@@ -1,5 +1,41 @@
+function escapeHtml(value) {
+    return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function showAlert(id, message) {
+    var box = document.getElementById(id);
+    if (!box) {
+        return;
+    }
+    if (!message) {
+        box.classList.add('d-none');
+        box.textContent = '';
+        return;
+    }
+    box.classList.remove('d-none');
+    box.textContent = message;
+}
+
+function fieldValue(id) {
+    return document.getElementById(id).value.trim();
+}
+
+function statusBadge(status) {
+    var color = 'secondary';
+    if (status === 'active') {
+        color = 'success';
+    } else if (status === 'overdue') {
+        color = 'danger';
+    }
+    return '<span class="badge text-bg-' + color + '">' + escapeHtml(status) + '</span>';
+}
+
 function updateNav() {
-    var user = Store.currentUser();
+    var user = AuthService.currentUser();
     var items = document.querySelectorAll('[data-roles]');
     items.forEach(function (item) {
         var roles = item.getAttribute('data-roles').split(' ');
@@ -25,7 +61,7 @@ function updateNav() {
 }
 
 document.getElementById('logout-btn').addEventListener('click', function () {
-    Store.logout();
+    AuthService.logout();
     if (window.location.hash === '#/login') {
         Router.go();
     } else {
@@ -33,9 +69,5 @@ document.getElementById('logout-btn').addEventListener('click', function () {
     }
 });
 
-Store.load().then(function () {
-    updateNav();
-    Router.start();
-}).catch(function () {
-    document.getElementById('app').innerHTML = '<p>Could not load the sample data. Open this site from a local server, not as a file on disk.</p>';
-});
+updateNav();
+Router.start();

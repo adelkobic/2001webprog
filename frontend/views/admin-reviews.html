@@ -1,0 +1,24 @@
+<h1 class="h3 mb-3">Reviews</h1>
+<div id="page-alert" class="alert alert-danger d-none"></div>
+<form id="review-admin-form" class="card card-body mb-4">
+    <input type="hidden" id="review-id">
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label class="form-label" for="review-book-id">Book</label>
+            <select class="form-select" id="review-book-id" required></select>
+        </div>
+        <div class="col-md-2 mb-3">
+            <label class="form-label" for="review-rating">Rating (1 to 5)</label>
+            <input class="form-control" id="review-rating" type="number" min="1" max="5" required>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label class="form-label" for="review-comment">Comment</label>
+            <textarea class="form-control" id="review-comment" rows="2" maxlength="500" required></textarea>
+        </div>
+    </div>
+    <div>
+        <button class="btn btn-primary" type="submit" id="save-review">Add review</button>
+        <button class="btn btn-secondary d-none" type="button" id="cancel-review">Cancel</button>
+    </div>
+</form>
+<div id="review-table" class="table-wrap"></div>

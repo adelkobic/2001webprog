@@ -12,7 +12,8 @@ auth_group(function () {
 
 role_group(['patron', 'admin'], function () {
     Flight::route('POST /reviews', function () {
-        send_json((new ReviewService())->save(request_body(), current_user()), 201);
+        $result = (new ReviewService())->save(request_body(), current_user());
+        send_json($result['review'], $result['created'] ? 201 : 200);
     });
     Flight::route('PUT /reviews/@id', function ($id) {
         send_json((new ReviewService())->update($id, request_body(), current_user()));

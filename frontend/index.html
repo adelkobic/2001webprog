@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Library</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css" rel="stylesheet">
     <link href="css/styles.css" rel="stylesheet">
@@ -18,11 +21,12 @@
             <div class="collapse navbar-collapse" id="main-nav">
                 <ul class="navbar-nav me-auto">
                     <li class="nav-item" data-roles="user"><a class="nav-link" href="#/catalog">Catalog</a></li>
-                    <li class="nav-item" data-roles="user"><a class="nav-link" href="#/my-rentals">My rentals</a></li>
+                    <li class="nav-item" data-roles="patron"><a class="nav-link" href="#/my-rentals">My rentals</a></li>
                     <li class="nav-item" data-roles="admin staff"><a class="nav-link" href="#/rentals">Rentals</a></li>
                     <li class="nav-item" data-roles="admin"><a class="nav-link" href="#/admin/books">Books</a></li>
                     <li class="nav-item" data-roles="admin"><a class="nav-link" href="#/admin/genres">Genres</a></li>
                     <li class="nav-item" data-roles="admin"><a class="nav-link" href="#/admin/users">Users</a></li>
+                    <li class="nav-item" data-roles="admin"><a class="nav-link" href="#/admin/reviews">Reviews</a></li>
                     <li class="nav-item" data-roles="admin"><a class="nav-link" href="#/admin/swagger">API Debug</a></li>
                 </ul>
                 <span id="user-label" class="navbar-text me-3"></span>
@@ -36,8 +40,15 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
     <script src="js/helpers.js"></script>
-    <script src="js/store.js"></script>
     <script src="js/config.js"></script>
+    <script src="js/validate.js"></script>
+    <script src="js/services/http.js"></script>
+    <script src="js/services/authService.js"></script>
+    <script src="js/services/bookService.js"></script>
+    <script src="js/services/genreService.js"></script>
+    <script src="js/services/userService.js"></script>
+    <script src="js/services/rentalService.js"></script>
+    <script src="js/services/reviewService.js"></script>
     <script src="js/services/openLibraryService.js"></script>
     <script src="js/pages/loginPage.js"></script>
     <script src="js/pages/registerPage.js"></script>
@@ -47,6 +58,7 @@
     <script src="js/pages/adminBooksPage.js"></script>
     <script src="js/pages/adminGenresPage.js"></script>
     <script src="js/pages/adminUsersPage.js"></script>
+    <script src="js/pages/adminReviewsPage.js"></script>
     <script src="js/pages/rentalsPage.js"></script>
     <script src="js/pages/swaggerPage.js"></script>
     <script src="js/router.js"></script>

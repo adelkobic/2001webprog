@@ -13,4 +13,5 @@ return [
     'frontend_url' => 'http://localhost:5500',
     'openlibrary_timeout' => 5,
     'openlibrary_cache_ttl' => 604800,
+    'openlibrary_error_cache_ttl' => 60,
 ];

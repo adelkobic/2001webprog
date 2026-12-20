@@ -1,88 +1,124 @@
 function showBookPage(bookId) {
-    var book = Store.find(Store.books, bookId);
-    var user = Store.currentUser();
-    if (!book) {
-        showAlert('page-alert', 'Book not found.');
-        return;
-    }
-
-    var html = '<div class="row"><div class="col-md-4 mb-3">';
-    html += '<img class="detail-cover" id="cover-' + book.id + '" src="assets/no-cover.png" alt="Cover of ' + escapeHtml(book.title) + '">';
-    html += '<p class="text-muted small mt-2">Cover from Open Library, using the ISBN.</p>';
-    html += '</div><div class="col-md-8">';
-    html += '<h1 class="h3">' + escapeHtml(book.title) + '</h1>';
-    html += '<p>' + escapeHtml(book.author) + '</p>';
-    html += '<p>ISBN: ' + escapeHtml(book.isbn) + '</p>';
-    html += '<p>Publisher: ' + escapeHtml(book.publisher) + ' (' + book.publication_year + ')</p>';
-    html += '<p>Genre: ' + escapeHtml(Store.genreName(book.genre_id)) + '</p>';
-    html += '<p>' + copiesLeft(book) + ' of ' + book.total_copies + ' available</p>';
-    html += '<p>' + escapeHtml(book.description) + '</p>';
-    html += '</div></div>';
-    document.getElementById('book-detail').innerHTML = html;
-    showCoverWhenReady(book);
+    var user = AuthService.currentUser();
+    var detail = document.getElementById('book-detail');
+    var reviewForm = document.getElementById('review-form');
+    BookService.get(bookId).then(function (book) {
+        if (document.getElementById('book-detail') !== detail) {
+            return;
+        }
+        var html = '<div class="row">';
+        html += '<div class="col-md-4 mb-3">';
+        html += '<img class="detail-cover" id="cover-' + book.id + '" src="assets/no-cover.png" alt="Cover of ' + escapeHtml(book.title) + '">';
+        html += '<p id="cover-note" class="text-muted small mt-2"></p>';
+        html += '</div><div class="col-md-8">';
+        html += '<h1 class="h3">' + escapeHtml(book.title) + '</h1>';
+        html += '<p>' + escapeHtml(book.author) + '</p>';
+        html += '<p>ISBN: ' + escapeHtml(book.isbn) + '</p>';
+        html += '<p>Publisher: ' + escapeHtml(book.publisher) + ' (' + book.publication_year + ')</p>';
+        html += '<p>Genre: ' + escapeHtml(book.genre_name) + '</p>';
+        html += '<p>' + book.available_copies + ' of ' + book.total_copies + ' available</p>';
+        html += '<p>' + escapeHtml(book.description) + '</p>';
+        html += '</div></div>';
+        detail.innerHTML = html;
+        var image = document.getElementById('cover-' + book.id);
+        var note = document.getElementById('cover-note');
+        image.onerror = function () {
+            image.onerror = null;
+            image.src = 'assets/no-cover.png';
+        };
+        BookService.cover(book.isbn).then(function (data) {
+            if (document.getElementById('book-detail') === detail && data.cover_url) {
+                image.src = data.cover_url;
+            }
+            if (document.getElementById('book-detail') === detail && data.message) {
+                note.textContent = data.message;
+            }
+        }).catch(function () {
+            if (document.getElementById('book-detail') === detail) {
+                note.textContent = 'Cover image is not available right now.';
+            }
+        });
+    }).catch(function (error) {
+        if (document.getElementById('book-detail') === detail) {
+            showAlert('page-alert', error.message);
+        }
+    });
 
     if (user && user.role === 'patron') {
         document.getElementById('review-form').classList.remove('d-none');
     }
-    drawReviews(bookId);
 
-    document.getElementById('review-form').addEventListener('submit', function (event) {
+    loadReviews(bookId);
+
+    reviewForm.addEventListener('submit', function (event) {
         event.preventDefault();
-        var rating = Number(fieldValue('rating'));
-        var comment = fieldValue('comment');
-        if (rating < 1 || rating > 5 || !comment) {
-            showAlert('review-error', 'Give a rating from 1 to 5 and a comment.');
+        showAlert('review-error', '');
+        var data = {
+            book_id: Number(bookId),
+            rating: fieldValue('rating'),
+            comment: fieldValue('comment')
+        };
+        var message = requiredMessage(data, ['rating', 'comment']);
+        if (!message) {
+            message = ratingMessage(data.rating);
+        }
+        if (!message) {
+            message = textMessage(data.comment, 'Comment', 500);
+        }
+        if (message) {
+            showAlert('review-error', message);
             return;
         }
-        showAlert('review-error', '');
-        var existing = null;
-        Store.reviews.forEach(function (review) {
-            if (review.user_id === user.id && String(review.book_id) === String(bookId)) {
-                existing = review;
+        ReviewService.save(data).then(function () {
+            if (document.getElementById('review-form') === reviewForm) {
+                document.getElementById('comment').value = data.comment;
+                loadReviews(bookId);
+            }
+        }).catch(function (error) {
+            if (document.getElementById('review-form') === reviewForm) {
+                showAlert('review-error', error.message);
             }
         });
-        if (existing) {
-            existing.rating = rating;
-            existing.comment = comment;
-        } else {
-            Store.reviews.push({
-                id: Store.nextId(Store.reviews),
-                user_id: user.id,
-                book_id: Number(bookId),
-                rating: rating,
-                comment: comment
-            });
-        }
-        drawReviews(bookId);
     });
 }
 
-function drawReviews(bookId) {
-    var user = Store.currentUser();
-    var reviews = Store.reviews.filter(function (review) {
-        return String(review.book_id) === String(bookId);
-    });
+function loadReviews(bookId) {
+    var user = AuthService.currentUser();
     var box = document.getElementById('review-list');
-    if (!reviews.length) {
-        box.innerHTML = '<p>No reviews yet.</p>';
+    if (!box) {
         return;
     }
-    var html = '';
-    reviews.forEach(function (review) {
-        html += '<div class="border-bottom py-2">';
-        html += '<strong>' + escapeHtml(Store.personName(review.user_id)) + '</strong>';
-        html += ' <span>' + review.rating + '/5</span>';
-        html += '<p class="mb-1">' + escapeHtml(review.comment) + '</p>';
-        if (user && (user.role === 'admin' || user.id === review.user_id)) {
-            html += '<button class="btn btn-outline-danger btn-sm" type="button" data-delete-review="' + review.id + '">Delete</button>';
+    ReviewService.list(bookId).then(function (reviews) {
+        if (document.getElementById('review-list') !== box) {
+            return;
         }
-        html += '</div>';
-        if (user && user.id === review.user_id) {
-            document.getElementById('rating').value = review.rating;
-            document.getElementById('comment').value = review.comment;
+        if (!reviews.length) {
+            box.innerHTML = '<p class="empty-reviews">No reviews yet.</p>';
+            return;
+        }
+        var html = '';
+        reviews.forEach(function (review) {
+            html += '<article class="review-bubble" data-review="' + review.id + '">';
+            html += '<header class="review-bubble-header">';
+            html += '<strong class="review-author">' + escapeHtml(review.first_name + ' ' + review.last_name) + '</strong>';
+            html += '<span class="review-rating" aria-label="Rated ' + escapeHtml(review.rating) + ' out of 5">' + escapeHtml(review.rating) + '/5</span>';
+            html += '</header>';
+            html += '<p class="review-comment">' + escapeHtml(review.comment) + '</p>';
+            if (user && (user.role === 'admin' || user.id === review.user_id)) {
+                html += '<button class="btn btn-outline-danger btn-sm review-delete" type="button" data-delete-review="' + review.id + '">Delete</button>';
+            }
+            if (user && user.id === review.user_id) {
+                document.getElementById('rating').value = review.rating;
+                document.getElementById('comment').value = review.comment;
+            }
+            html += '</article>';
+        });
+        box.innerHTML = html;
+    }).catch(function (error) {
+        if (document.getElementById('review-list') === box) {
+            showAlert('page-alert', error.message);
         }
     });
-    box.innerHTML = html;
 
     box.onclick = function (event) {
         var button = event.target.closest('[data-delete-review]');
@@ -92,9 +128,12 @@ function drawReviews(bookId) {
         if (!window.confirm('Delete this review?')) {
             return;
         }
-        Store.reviews = Store.reviews.filter(function (review) {
-            return String(review.id) !== button.getAttribute('data-delete-review');
+        ReviewService.remove(button.getAttribute('data-delete-review')).then(function () {
+            if (document.getElementById('review-list') === box) {
+                loadReviews(bookId);
+            }
+        }).catch(function (error) {
+            showAlert('page-alert', error.message);
         });
-        drawReviews(bookId);
     };
 }

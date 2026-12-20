@@ -37,10 +37,10 @@ class Validator {
     }
 
     public static function year($year) {
-        if (!is_numeric($year)) {
+        $year = self::integerValue($year);
+        if ($year === null) {
             throw new AppException('Publication year is not valid.');
         }
-        $year = (int) $year;
         $max = (int) date('Y') + 1;
         if ($year < 1000 || $year > $max) {
             throw new AppException('Publication year is not valid.');
@@ -56,10 +56,11 @@ class Validator {
     }
 
     public static function rating($rating) {
-        if (!is_numeric($rating) || (int) $rating < 1 || (int) $rating > 5) {
+        $rating = self::integerValue($rating);
+        if ($rating === null || $rating < 1 || $rating > 5) {
             throw new AppException('Rating must be from 1 to 5.');
         }
-        return (int) $rating;
+        return $rating;
     }
 
     public static function dueDate($date) {
@@ -94,5 +95,16 @@ class Validator {
             throw new AppException($label . ' is too long.');
         }
         return $value;
+    }
+
+    private static function integerValue($value) {
+        if (is_int($value)) {
+            return $value;
+        }
+        if (!is_string($value)) {
+            return null;
+        }
+        $value = trim($value);
+        return preg_match('/^-?\d+$/D', $value) ? (int) $value : null;
     }
 }

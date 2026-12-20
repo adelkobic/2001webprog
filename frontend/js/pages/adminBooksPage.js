@@ -1,35 +1,35 @@
+var bookRows = [];
+
 function showAdminBooksPage() {
-    fillGenreSelect();
-    drawBookTable();
+    GenreService.list().then(function (genres) {
+        var select = document.getElementById('genre_id');
+        var html = '<option value="">Choose a genre</option>';
+        genres.forEach(function (genre) {
+            html += '<option value="' + genre.id + '">' + escapeHtml(genre.name) + '</option>';
+        });
+        select.innerHTML = html;
+        loadAdminBooks();
+    }).catch(function (error) {
+        showAlert('page-alert', error.message);
+    });
 
     document.getElementById('book-form').addEventListener('submit', function (event) {
         event.preventDefault();
-        var data = {
-            title: fieldValue('title'),
-            author: fieldValue('author'),
-            isbn: fieldValue('isbn'),
-            publisher: fieldValue('publisher'),
-            publication_year: Number(fieldValue('publication_year')),
-            genre_id: Number(document.getElementById('genre_id').value),
-            total_copies: Number(fieldValue('total_copies')),
-            description: fieldValue('description')
-        };
-        if (!data.title || !data.author || !data.isbn || !data.publisher || !data.genre_id || !data.description || data.total_copies < 1) {
-            showAlert('page-alert', 'Fill in every field. Copies must be at least 1.');
+        showAlert('page-alert', '');
+        var data = bookFormData();
+        var message = bookFormMessage(data);
+        if (message) {
+            showAlert('page-alert', message);
             return;
         }
-        showAlert('page-alert', '');
         var id = document.getElementById('book-id').value;
-        if (id) {
-            var book = Store.find(Store.books, id);
-            data.id = book.id;
-            Object.assign(book, data);
-        } else {
-            data.id = Store.nextId(Store.books);
-            Store.books.push(data);
-        }
-        resetBookForm();
-        drawBookTable();
+        var action = id ? BookService.update(id, data) : BookService.create(data);
+        action.then(function () {
+            resetBookForm();
+            loadAdminBooks();
+        }).catch(function (error) {
+            showAlert('page-alert', error.message);
+        });
     });
 
     document.getElementById('cancel-book').addEventListener('click', resetBookForm);
@@ -44,43 +44,90 @@ function showAdminBooksPage() {
             if (!window.confirm('Delete this book?')) {
                 return;
             }
-            Store.books = Store.books.filter(function (book) {
-                return String(book.id) !== deleteButton.getAttribute('data-delete-book');
+            BookService.remove(deleteButton.getAttribute('data-delete-book')).then(function () {
+                resetBookForm();
+                loadAdminBooks();
+            }).catch(function (error) {
+                showAlert('page-alert', error.message);
             });
-            resetBookForm();
-            drawBookTable();
         }
     });
 }
 
-function fillGenreSelect() {
-    var html = '<option value="">Choose a genre</option>';
-    Store.genres.forEach(function (genre) {
-        html += '<option value="' + genre.id + '">' + escapeHtml(genre.name) + '</option>';
-    });
-    document.getElementById('genre_id').innerHTML = html;
+function bookFormData() {
+    return {
+        title: fieldValue('title'),
+        author: fieldValue('author'),
+        isbn: fieldValue('isbn'),
+        publisher: fieldValue('publisher'),
+        publication_year: fieldValue('publication_year'),
+        genre_id: document.getElementById('genre_id').value,
+        total_copies: fieldValue('total_copies'),
+        description: fieldValue('description')
+    };
 }
 
-function drawBookTable() {
-    var html = '<table class="table bg-white"><thead><tr>';
-    html += '<th>Title</th><th>Author</th><th>Genre</th><th>Copies</th><th></th>';
-    html += '</tr></thead><tbody>';
-    Store.books.forEach(function (book) {
-        html += '<tr>';
-        html += '<td>' + escapeHtml(book.title) + '</td>';
-        html += '<td>' + escapeHtml(book.author) + '</td>';
-        html += '<td>' + escapeHtml(Store.genreName(book.genre_id)) + '</td>';
-        html += '<td>' + copiesLeft(book) + ' / ' + book.total_copies + '</td>';
-        html += '<td><button class="btn btn-sm btn-outline-primary me-2" type="button" data-edit-book="' + book.id + '">Edit</button>';
-        html += '<button class="btn btn-sm btn-outline-danger" type="button" data-delete-book="' + book.id + '">Delete</button></td>';
-        html += '</tr>';
+function bookFormMessage(data) {
+    var message = requiredMessage(data, ['title', 'author', 'isbn', 'publisher', 'publication_year', 'genre_id', 'total_copies', 'description']);
+    if (!message) {
+        message = textMessage(data.title, 'Title', 255);
+    }
+    if (!message) {
+        message = textMessage(data.author, 'Author', 255);
+    }
+    if (!message) {
+        message = isbnMessage(data.isbn);
+    }
+    if (!message) {
+        message = textMessage(data.publisher, 'Publisher', 255);
+    }
+    if (!message) {
+        message = yearMessage(data.publication_year);
+    }
+    if (!message) {
+        message = copiesMessage(data.total_copies);
+    }
+    if (!message) {
+        message = textMessage(data.description, 'Description', 1000);
+    }
+    return message;
+}
+
+function loadAdminBooks() {
+    BookService.list('', '').then(function (books) {
+        bookRows = books;
+        var html = '<table class="table bg-white"><thead><tr>';
+        html += '<th>Title</th><th>Author</th><th>ISBN</th><th>Genre</th><th>Copies</th><th></th>';
+        html += '</tr></thead><tbody>';
+        books.forEach(function (book) {
+            html += '<tr>';
+            html += '<td>' + escapeHtml(book.title) + '</td>';
+            html += '<td>' + escapeHtml(book.author) + '</td>';
+            html += '<td>' + escapeHtml(book.isbn) + '</td>';
+            html += '<td>' + escapeHtml(book.genre_name) + '</td>';
+            html += '<td>' + book.available_copies + '/' + book.total_copies + '</td>';
+            html += '<td>';
+            html += '<button class="btn btn-sm btn-outline-primary me-2" type="button" data-edit-book="' + book.id + '">Edit</button>';
+            html += '<button class="btn btn-sm btn-outline-danger" type="button" data-delete-book="' + book.id + '">Delete</button>';
+            html += '</td></tr>';
+        });
+        html += '</tbody></table>';
+        document.getElementById('book-table').innerHTML = html;
+    }).catch(function (error) {
+        showAlert('page-alert', error.message);
     });
-    html += '</tbody></table>';
-    document.getElementById('book-table').innerHTML = html;
 }
 
 function fillBookForm(id) {
-    var book = Store.find(Store.books, id);
+    var book = null;
+    bookRows.forEach(function (row) {
+        if (String(row.id) === String(id)) {
+            book = row;
+        }
+    });
+    if (!book) {
+        return;
+    }
     document.getElementById('book-id').value = book.id;
     document.getElementById('title').value = book.title;
     document.getElementById('author').value = book.author;
