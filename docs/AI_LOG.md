@@ -36,8 +36,26 @@ Main prompt: implement Milestone 3 on top of the existing static frontend, ERD, 
 
 Mistake 1: Staff was able to call GET /users and receive 200, exposing the full user list, this has been limited to patrons only.
 
-Mistake 2: The external API test environment could not reach Open Library and returned a fallback. I verified the service returns the user-friendly unavailable-cover response and logs failures instead of exposing raw network details.
+Mistake 2: The initial external API fallback returned an empty message and used the normal cache lifetime on failures. The final audit caught that the frontend could not explain the fallback; the Milestone 4 follow-up below adds user-facing feedback and a short error-cache lifetime.
 
 Review follow-up: I corrected genre duplicate-error classification, added full rental updates with a separate return action, expanded the OpenAPI schemas/status documentation, and routed catalog cover lookups through the backend cover endpoint.
 
 Additional UI follow-up: Swagger UI is now available from an admin-only SPA route. Cover requests use ISBN directly so static catalog data does not require a matching database row, and the backend falls back to Open Library's cover-image URL when its metadata endpoint is unavailable.
+
+## Milestone 4
+
+Tool: GitHub Copilot.
+
+What it helped with: connecting the existing SPA to the FlightPHP API through frontend services; JWT login and registration; role-based navigation and backend authorization; request and error logging; and an admin review-management page.
+
+Main prompt: connect every library entity and the Open Library cover feature to the API, use JWT on protected requests, enforce the existing role rules, and log requests, authentication failures, and server errors.
+
+Mistake 1: The finished reference called a book-cover route by book ID, but this project's public endpoint accepts an ISBN query parameter. I checked the actual route and kept the existing ISBN endpoint, adapting the frontend service to it.
+
+Mistake 2: The reference returned rentals with a PUT request containing only a status, but this project's validated update route requires all rental fields. I used the dedicated `PATCH /rentals/{id}/return` endpoint instead.
+
+Mistake 3: The final audit found that fractional years and ratings were truncated, duplicate emails returned 400 instead of the documented 409, and review updates returned 201. I added strict integer validation, aligned duplicate-email responses with OpenAPI, and made review POST return 200 for an update and 201 for a new review.
+
+Follow-up: Open Library failures now return a displayable message, are info-logged and error-logged, and use a short cache lifetime. A dedicated error middleware registers the API error and not-found handlers.
+
+Review follow-up: The reference had no admin review CRUD screen and built an empty review-list query with an undefined book ID. I added the admin review screen and made the review service omit the filter when listing every review.

@@ -12,12 +12,13 @@ class UserService {
     public function register($data) {
         $clean = $this->checkPerson($data, true);
         if ($this->users->getByEmail($clean['email'])) {
-            throw new AppException('That email is already used.');
+            throw new AppException('That email is already used.', 409);
         }
         $id = $this->users->insert(
             $clean['first_name'], $clean['last_name'], $clean['email'], $clean['phone'],
             password_hash($clean['password'], PASSWORD_DEFAULT), 'patron'
         );
+        Logger::info('Successful registration user=' . $id . ' role=patron');
         return $this->publicUser($this->users->getById($id));
     }
 
@@ -28,12 +29,17 @@ class UserService {
         if (!$user || !password_verify($data['password'], $user['password_hash'])) {
             throw new AppException('Email or password is wrong.', 401);
         }
+        return $this->createSession($user, 'Successful login');
+    }
+
+    private function createSession($user, $loginMessage) {
         $public = $this->publicUser($user);
         $config = Flight::get('config');
         $secret = (string) $config['jwt_secret'];
         if (strlen($secret) < 32) {
             throw new AppException('The JWT secret in config.php must be at least 32 characters.');
         }
+        Logger::info($loginMessage . ' user=' . $public['id'] . ' role=' . $public['role']);
         $payload = [
             'id' => $public['id'],
             'role' => $public['role'],
@@ -65,7 +71,7 @@ class UserService {
         Validator::required($data, ['role']);
         $role = Validator::role($data['role']);
         if ($this->users->getByEmail($clean['email'])) {
-            throw new AppException('That email is already used.');
+            throw new AppException('That email is already used.', 409);
         }
         $id = $this->users->insert(
             $clean['first_name'], $clean['last_name'], $clean['email'], $clean['phone'],
@@ -81,7 +87,7 @@ class UserService {
         $role = Validator::role($data['role']);
         $other = $this->users->getByEmail($clean['email']);
         if ($other && (int) $other['id'] !== (int) $id) {
-            throw new AppException('That email is already used.');
+            throw new AppException('That email is already used.', 409);
         }
         $hash = null;
         if (isset($data['password']) && trim((string) $data['password']) !== '') {

@@ -20,6 +20,7 @@ Do NOT add React, Angular, Vue, Laravel, or any other framework.
 - `frontend/views/` files are HTML only. They do not call the API.
 - Only `frontend/js/services/` may use `fetch` to talk to the API.
 - `frontend/js/router.js` may use `fetch` only to load an HTML view file.
+- Frontend pages call entity services; services use the shared HTTP client and include the stored JWT on protected API requests. Do not reintroduce fixture JSON or browser-only authentication.
 - Routes call services. Services call DAOs. Only DAO files are allowed to run SQL.
 - Use prepared statements. Never concatenate user input into SQL.
 - Hash passwords with `password_hash` and check with `password_verify`.

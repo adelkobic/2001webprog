@@ -19,6 +19,7 @@ class BaseDao {
                 ]);
             } catch (PDOException $error) {
                 error_log($error->getMessage());
+                Logger::error('Database connection failed: ' . $error->getMessage());
                 throw new RuntimeException('Cannot connect to the database. Check the database name, user, and password in config.php.', 0, $error);
             }
         }

@@ -1,6 +1,8 @@
 <h1 class="h3 mb-3">Rentals</h1>
 <div id="page-alert" class="alert alert-danger d-none"></div>
 <form id="rental-form" class="card card-body mb-4">
+    <input id="rental-id" type="hidden">
+    <h2 class="h5" id="rental-form-title">New rental</h2>
     <div class="row">
         <div class="col-md-4 mb-3">
             <label class="form-label" for="user_id">Patron</label>
@@ -15,6 +17,23 @@
             <input class="form-control" id="due_date" type="date" required>
         </div>
     </div>
-    <button class="btn btn-primary" type="submit">Rent book</button>
+    <div class="row d-none" id="rental-status-fields">
+        <div class="col-md-4 mb-3">
+            <label class="form-label" for="rental-status">Status</label>
+            <select class="form-select" id="rental-status">
+                <option value="active">Active</option>
+                <option value="overdue">Overdue</option>
+                <option value="returned">Returned</option>
+            </select>
+        </div>
+        <div class="col-md-4 mb-3 d-none" id="returned-at-field">
+            <label class="form-label" for="returned_at">Return date</label>
+            <input class="form-control" id="returned_at" type="date">
+        </div>
+    </div>
+    <div>
+        <button class="btn btn-primary" id="save-rental" type="submit">Rent book</button>
+        <button class="btn btn-outline-secondary d-none" id="cancel-rental" type="button">Cancel</button>
+    </div>
 </form>
 <div id="rental-table" class="table-wrap"></div>

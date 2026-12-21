@@ -48,6 +48,7 @@ function query_params() {
 }
 
 function send_json($data, $code = 200) {
+    Flight::set('status_code', $code);
     Flight::json($data, $code);
 }
 
@@ -60,15 +61,21 @@ function current_user() {
 }
 
 function public_group($callback) {
-    Flight::group('/api', $callback, [new CorsMiddleware()]);
+    Flight::group('/api', $callback, [new CorsMiddleware(), new LogMiddleware()]);
 }
 
 function auth_group($callback) {
-    Flight::group('/api', $callback, [new AuthMiddleware()]);
+    Flight::group('/api', $callback, [
+        new CorsMiddleware(),
+        new LogMiddleware(),
+        new AuthMiddleware(),
+    ]);
 }
 
 function role_group($roles, $callback) {
     Flight::group('/api', $callback, [
+        new CorsMiddleware(),
+        new LogMiddleware(),
         new AuthMiddleware(),
         new RoleMiddleware($roles),
     ]);

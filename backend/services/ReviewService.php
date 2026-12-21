@@ -26,10 +26,10 @@ class ReviewService {
         $existing = $this->reviews->findByUserAndBook($userId, $clean['book_id']);
         if ($existing) {
             $this->reviews->update($existing['id'], $clean['rating'], $clean['comment']);
-            return $this->getById($existing['id']);
+            return ['review' => $this->getById($existing['id']), 'created' => false];
         }
         $id = $this->reviews->insert($userId, $clean['book_id'], $clean['rating'], $clean['comment']);
-        return $this->getById($id);
+        return ['review' => $this->getById($id), 'created' => true];
     }
 
     public function update($id, $data, $user = null) {

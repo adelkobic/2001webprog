@@ -15,14 +15,6 @@ if (!file_exists($configFile)) {
 $config = require $configFile;
 Flight::set('config', $config);
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
-    header('Access-Control-Allow-Origin: ' . $config['frontend_url']);
-    header('Access-Control-Allow-Headers: Content-Type, Authorization');
-    header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
-    http_response_code(204);
-    exit;
-}
-
 spl_autoload_register(function ($class) {
     foreach (['dao', 'services', 'middleware'] as $folder) {
         $path = __DIR__ . '/../' . $folder . '/' . $class . '.php';
@@ -35,25 +27,18 @@ spl_autoload_register(function ($class) {
 
 require __DIR__ . '/../functions.php';
 
-Flight::map('error', function (Throwable $error) {
-    $status = $error instanceof AppException ? $error->status : 500;
-    $message = $error instanceof AppException ? $error->getMessage() : 'Something went wrong.';
+(new ErrorMiddleware())->register();
 
-    if (!($error instanceof AppException)) {
-        $detail = $error->getMessage() . ' (' . basename($error->getFile()) . ':' . $error->getLine() . ')';
-        error_log($detail);
-        try {
-            Logger::error($detail);
-        } catch (Throwable $ignored) {
-        }
-    }
-
-    json_exit(['message' => $message], $status);
-});
-
-Flight::map('notFound', function () {
-    json_exit(['message' => 'That page was not found.'], 404);
-});
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
+    Flight::set('request_started', microtime(true));
+    Flight::set('status_code', 204);
+    Logger::request();
+    header('Access-Control-Allow-Origin: ' . $config['frontend_url']);
+    header('Access-Control-Allow-Headers: Content-Type, Authorization');
+    header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
+    http_response_code(204);
+    exit;
+}
 
 require __DIR__ . '/../routes/auth.php';
 require __DIR__ . '/../routes/genres.php';

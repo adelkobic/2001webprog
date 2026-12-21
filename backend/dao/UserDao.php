@@ -20,7 +20,9 @@ class UserDao extends BaseDao {
     }
 
     public function getByEmail($email) {
-        return $this->query('SELECT * FROM users WHERE email = ?', [$email])->fetch();
+        $sql = 'SELECT id, first_name, last_name, email, phone, password_hash, role, created_at
+                FROM users WHERE email = ?';
+        return $this->query($sql, [$email])->fetch();
     }
 
     public function insert($firstName, $lastName, $email, $phone, $passwordHash, $role) {
